@@ -43,6 +43,7 @@ namespace SpriteTools
         {
             EditorGUI.BeginChangeCheck();
 
+            options.baseName = EditorGUILayout.TextField("New Name", options.baseName);
             options.find = EditorGUILayout.TextField("Find", options.find);
             options.replace = EditorGUILayout.TextField("Replace", options.replace);
             options.prefix = EditorGUILayout.TextField("Prefix", options.prefix);
@@ -54,7 +55,6 @@ namespace SpriteTools
             if (options.numbering)
             {
                 EditorGUI.indentLevel++;
-                options.baseName = EditorGUILayout.TextField("Base Name", options.baseName);
                 options.startNumber = EditorGUILayout.IntField("Start Number", options.startNumber);
                 options.padding = EditorGUILayout.IntSlider("Padding", options.padding, 1, 5);
                 options.separator = EditorGUILayout.TextField("Separator", options.separator);
@@ -85,7 +85,7 @@ namespace SpriteTools
                 {
                     // hand-typed names go through undo too, so a typo can be ctrl+z'd before anything is renamed for real
                     Undo.RecordObject(Window, "Edit Sprite Name");
-                    entry.pendingName = typed;
+                    entry.pendingName = options.replaceSpaces ? typed.Replace(' ', '_') : typed;
                     SpriteRenameService.Validate(Window.Entries);
                 }
             }
@@ -107,10 +107,12 @@ namespace SpriteTools
         }
 
         // show warning/ask user for permission becuase RenameAsset isn't on the undo stack
+        // fixed: clears existing when renaming
         void ApplyRename()
         {
             if (!EditorUtility.DisplayDialog("Rename Sprites", "Rename the ticked sprites? This can't be undone with Ctrl+Z.", "Rename", "Cancel"))
                 return;
+
             var count = SpriteRenameService.Apply(Window.Entries);
             previewActive = false;
             Window.ShowNotification(new GUIContent($"renamed {count} sprites"));

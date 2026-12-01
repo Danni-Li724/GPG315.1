@@ -8,11 +8,11 @@ namespace SpriteTools
 {
     /// <summary>
     /// builds the new names, checks them for problems and then does the actual renaming.
-    /// the RenamePanel calls GeneratePreview every time an option changes, nothing writes to the actual disk until Apply()
+    /// the RenamePanel calls GeneratePreview every time an option changes and Apply when I confirm, nothing touches disk until Apply.
     /// </summary>
     public static class SpriteRenameService
     {
-        // this part is pure strings with no files involved, which is why the rename tab can show a live preview
+        // this part is pure string work with no files involved, which is why the rename tab can show a live preview for free
         public static void GeneratePreview(IList<SpriteEntry> entries, RenameOptions options)
         {
             var number = options.startNumber;
@@ -27,10 +27,12 @@ namespace SpriteTools
 
         public static string BuildName(string original, RenameOptions options, int number)
         {
-            var name = options.numbering && !string.IsNullOrEmpty(options.baseName) ? options.baseName : original;
+            var name = string.IsNullOrEmpty(options.baseName) ? original : options.baseName;
 
             if (!string.IsNullOrEmpty(options.find))
                 name = name.Replace(options.find, options.replace ?? "");
+
+            name = options.prefix + name + options.suffix;
 
             if (options.replaceSpaces)
                 name = name.Replace(' ', '_');
@@ -45,9 +47,10 @@ namespace SpriteTools
             if (options.numbering)
                 name += options.separator + number.ToString("D" + options.padding);
 
-            return options.prefix + name + options.suffix;
+            return name;
         }
-        
+
+        // here I write errors straight onto each entry so the ui only has to show entry.error, it never needs to know the rules
         public static void Validate(IList<SpriteEntry> entries)
         {
             var invalid = Path.GetInvalidFileNameChars();
@@ -63,7 +66,7 @@ namespace SpriteTools
 
                 if (!entry.selected || !entry.IsRenamed)
                     continue;
-                // added error msgs in UI after making lots of mistakes myself xD
+
                 if (string.IsNullOrWhiteSpace(entry.pendingName))
                     entry.error = "name is empty";
                 else if (entry.pendingName.IndexOfAny(invalid) >= 0)
@@ -82,7 +85,7 @@ namespace SpriteTools
         }
 
         // RenameAsset keeps the .meta and guid so nothing referencing the sprite breaks,
-        // but it sits outside unity's undo system, hence why the panel asks the user before calling this
+        // but it sits outside unity's undo system, so the panel asks before calling this
         public static int Apply(IList<SpriteEntry> entries)
         {
             var targets = entries.Where(entry => entry.selected && entry.IsRenamed && !entry.HasError).ToList();
