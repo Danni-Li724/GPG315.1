@@ -29,7 +29,7 @@ namespace SoloCamera
             ignoreTimeScale = serializedObject.FindProperty("ignoreTimeScale");
 
             // the test shake isn't part of the brain, so here I remember it per machine by its guid instead of saving it into the scene
-            var guid = EditorPrefs.GetString("SoloCamera.TestShake", "");
+            var guid = EditorPrefs.GetString(TestShakeKey, "");
             if (!string.IsNullOrEmpty(guid))
                 testShake = AssetDatabase.LoadAssetAtPath<ShakePreset>(AssetDatabase.GUIDToAssetPath(guid));
         }

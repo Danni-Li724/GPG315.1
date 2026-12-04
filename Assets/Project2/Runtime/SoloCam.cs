@@ -48,7 +48,8 @@ namespace SoloCamera
 
         public static void StopShakes()
         {
-            brain.StopShakes();
+            if (HasBrain())
+                brain.StopShakes();
         }
 
         public static void ZoomTo(float multiplier, float duration = 0.5f, Ease ease = Ease.EaseInOut)

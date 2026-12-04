@@ -40,7 +40,7 @@ namespace SoloCamera
         public SoloCamState Live => live;
         public IReadOnlyList<SoloCamState> Stack => stack;
 
-        public float BlendProgress => blendDuration <= 0f ? 1f : blendTimer / blendDuration;
+        public float BlendProgress => blendDuration <= 0f ? 1f : Mathf.Clamp01(blendTimer / blendDuration);
 
         // - read from the zoom module
         public float ZoomMultiplier => 1f;
@@ -168,7 +168,7 @@ namespace SoloCamera
 
         public void Shake(float strength, float duration)
         {
-            shake.Add(strength, duration, 20f, Vector2.one, 0f, null);
+            shake.Add(strength, 20f, duration, Vector2.one, 0f, null);
         }
 
         public void StopShakes()
@@ -217,12 +217,12 @@ namespace SoloCamera
 
             blendTimer += deltaTime;
             var t = SoloCamMath.Evaluate(blendEase, blendTimer / blendDuration);
-            return CamPose.Lerp(livePose, blendFrom, t);
+            return CamPose.Lerp(blendFrom, livePose, t);
         }
 
         void RemoveDestroyedStates()
         {
-            for (var i = 0; i < stack.Count; i++)
+            for (var i = stack.Count - 1; i >= 0; i--)
             {
                 if (stack[i] == null)
                     stack.RemoveAt(i);
