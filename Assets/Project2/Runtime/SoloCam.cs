@@ -30,24 +30,25 @@ namespace SoloCamera
 
         public static void ReturnToPrevious(CamBlend? blend = null)
         {
-            // - check there's a brain
-            // - forward to brain.ReturnToPrevious
+            if (HasBrain())
+                brain.ReturnToPrevious(blend);
         }
 
         public static void Shake(ShakePreset preset)
         {
-            // - check there's a brain
-            // - forward the preset to brain.Shake
+            if (HasBrain())
+                brain.Shake(preset);
         }
 
         public static void Shake(float strength, float duration = 0.3f)
         {
-            // - same as above but the quick strength/duration version
+            if (HasBrain())
+                brain.Shake(strength, duration);
         }
 
         public static void StopShakes()
         {
-            // - forward to brain.StopShakes
+            brain.StopShakes();
         }
 
         public static void ZoomTo(float multiplier, float duration = 0.5f, Ease ease = Ease.EaseInOut)

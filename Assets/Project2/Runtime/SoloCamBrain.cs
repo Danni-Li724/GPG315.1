@@ -40,15 +40,13 @@ namespace SoloCamera
         public SoloCamState Live => live;
         public IReadOnlyList<SoloCamState> Stack => stack;
 
-        // - 1 when not blending, otherwise blendTimer / blendDuration clamped 0..1
-        public float BlendProgress => 1f;
+        public float BlendProgress => blendDuration <= 0f ? 1f : blendTimer / blendDuration;
 
         // - read from the zoom module
         public float ZoomMultiplier => 1f;
         public float ZoomTarget => 1f;
 
-        // - read from the shake module
-        public int ShakeCount => 0;
+        public int ShakeCount => shake.Count;
 
         // - true if pixelPerfect is a Behaviour and it's enabled
         public bool ZoomBlocked => false;
@@ -97,7 +95,7 @@ namespace SoloCamera
         {
             var deltaTime = ignoreTimeScale ? Time.unscaledDeltaTime : Time.deltaTime;
 
-            // - clear destroyed states out of the stack first (RemoveDestroyedStates)
+            RemoveDestroyedStates();
 
             var wanted = stack.Count > 0 ? stack[stack.Count - 1] : null;
 
@@ -115,11 +113,12 @@ namespace SoloCamera
             var pose = live.Evaluate(deltaTime, cam.aspect, cameraZ);
             pose = UpdateBlend(pose, deltaTime);
 
-            // - tick the shake module, get offset + roll
-            // - add the offset to the position, put roll on transform.rotation z
-            // - only set orthographicSize when zoom isn't blocked
+            var shakeOffset = shake.Tick(deltaTime, out var roll);
 
-            transform.position = pose.position;
+            transform.position = pose.position + new Vector3(shakeOffset.x, shakeOffset.y, 0f);
+            transform.rotation = Quaternion.Euler(0f, 0f, roll);
+
+            // - only set orthographicSize when zoom isn't blocked
             cam.orthographicSize = pose.orthoSize;
             lastPose = pose;
         }
@@ -153,24 +152,28 @@ namespace SoloCamera
 
         public void ReturnToPrevious(CamBlend? blend = null)
         {
-            // - do nothing if only one state is left
-            // - remove the top of the stack
-            // - store the blend as pendingBlend if one was given
+            if (stack.Count <= 1)
+                return;
+
+            stack.RemoveAt(stack.Count - 1);
+
+            if (blend.HasValue)
+                pendingBlend = blend;
         }
 
         public void Shake(ShakePreset preset)
         {
-            // - hand the preset to the shake module
+            shake.Add(preset);
         }
 
         public void Shake(float strength, float duration)
         {
-            // - add a quick shake: strength, frequency 20, duration, both axes, no roll, no curve
+            shake.Add(strength, duration, 20f, Vector2.one, 0f, null);
         }
 
         public void StopShakes()
         {
-            // - clear every running shake
+            shake.StopAll();
         }
 
         public void ZoomTo(float multiplier, float duration, Ease ease)
@@ -209,17 +212,21 @@ namespace SoloCamera
 
         CamPose UpdateBlend(CamPose livePose, float deltaTime)
         {
-            // - if the blend is finished, return the live pose
-            // - move the blend timer on
-            // - ease the progress with SoloCamMath.Evaluate
-            // - lerp from blendFrom to the live pose
-            return livePose;
+            if (blendTimer >= blendDuration)
+                return livePose;
+
+            blendTimer += deltaTime;
+            var t = SoloCamMath.Evaluate(blendEase, blendTimer / blendDuration);
+            return CamPose.Lerp(livePose, blendFrom, t);
         }
 
         void RemoveDestroyedStates()
         {
-            // - loop backwards through the stack
-            // - remove any entry that's null (its object got deleted)
+            for (var i = 0; i < stack.Count; i++)
+            {
+                if (stack[i] == null)
+                    stack.RemoveAt(i);
+            }
         }
     }
 }
