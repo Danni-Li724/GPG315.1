@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SoloCamera
 {
     /// <summary>
-    /// everything that creates things in the scene or project in one place: the inspectors and the setup window uses it
+    /// everything that creates things in the scene or project, in one place: the inspectors use it now, and the setup window will later.
     /// every object it makes goes through Undo, so ctrl+z removes it, and it gets selected so it's easy to find.
     /// </summary>
     public static class SoloCamSetupService
@@ -13,7 +13,7 @@ namespace SoloCamera
         public const string PresetsFolder = "Assets/Project2/SoloCamera Presets";
 
         public static readonly string[] BehaviourNames = { "Follow", "Fixed" };
-        // - add behaviours
+        public static readonly Type[] BehaviourTypes = { typeof(FollowBehaviour), typeof(FixedBehaviour) };
 
         public static SoloCamBrain SetUpMainCamera()
         {
@@ -44,6 +44,8 @@ namespace SoloCamera
             if (brain.StartState == null)
             {
                 var state = UnityEngine.Object.FindAnyObjectByType<SoloCamState>();
+                if (state == null)
+                    state = CreateState(typeof(FollowBehaviour), false);
 
                 Undo.RecordObject(brain, "Set Up SoloCam");
                 brain.StartState = state;
@@ -82,18 +84,22 @@ namespace SoloCamera
             EnsurePresetsFolder();
 
             var preset = (CamBehaviour)ScriptableObject.CreateInstance(behaviourType);
-            // var path = AssetDatabase.GenerateUniqueAssetPath($"{PresetsFolder}/{DefaultPresetName(behaviourType)}.asset");
-            // AssetDatabase.CreateAsset(preset, path);
+            var path = AssetDatabase.GenerateUniqueAssetPath($"{PresetsFolder}/{DefaultPresetName(behaviourType)}.asset");
+            AssetDatabase.CreateAsset(preset, path);
             AssetDatabase.SaveAssets();
             return preset;
         }
 
-        // one of each behaviour plus three shakes from gentle to big
+        // one of each behaviour plus three shakes from gentle to big, anything that already exists is left alone
         public static void CreateDefaultPresets()
         {
             EnsurePresetsFolder();
-            
-            // add behaviour types
+
+            foreach (var type in BehaviourTypes)
+            {
+                if (AssetDatabase.FindAssets("t:" + type.Name).Length == 0)
+                    CreatePreset(type);
+            }
 
             CreateShakeIfMissing("Shake_Light", 0.1f, 25f, 0.2f, 0f);
             CreateShakeIfMissing("Shake_HeavyHit", 0.35f, 20f, 0.4f, 1.5f);
@@ -143,7 +149,20 @@ namespace SoloCamera
             return bounds;
         }
 
-      // - todo: zone creation
+        public static CamZone CreateZone(SoloCamState targetState)
+        {
+            var go = NewObject("CamZone");
+
+            var box = go.AddComponent<BoxCollider2D>();
+            box.isTrigger = true;
+            box.size = new Vector2(4f, 4f);
+
+            var zone = go.AddComponent<CamZone>();
+            zone.TargetState = targetState;
+
+            Select(go);
+            return zone;
+        }
 
         public static Transform FindPlayer()
         {
@@ -171,7 +190,7 @@ namespace SoloCamera
             EditorGUIUtility.PingObject(go);
         }
 
-        // CreateFolder only makes one level at a time, so here I get the path and make whatever's missing 
+        // CreateFolder only makes one level at a time, so here I walk the path and make whatever's missing (same trick as sprite tools)
         static void EnsurePresetsFolder()
         {
             if (AssetDatabase.IsValidFolder(PresetsFolder))
@@ -196,6 +215,9 @@ namespace SoloCamera
             return behaviourType.Name.Replace("Behaviour", "");
         }
 
-        // - behaviour type
+        static string DefaultPresetName(Type behaviourType)
+        {
+            return behaviourType == typeof(FixedBehaviour) ? "Fixed_Point" : NameFor(behaviourType) + "_Default";
+        }
     }
 }
