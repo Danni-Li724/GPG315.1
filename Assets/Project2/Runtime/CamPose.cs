@@ -26,7 +26,6 @@ namespace SoloCamera
             this.perspective = perspective;
         }
 
-        // the perspective flag takes the destination's value straight away, so the projection switch starts with the blend instead of waiting for it to finish
         public static CamPose Lerp(CamPose from, CamPose to, float t)
         {
             return new CamPose(
@@ -46,6 +45,10 @@ namespace SoloCamera
         public float deltaTime;
     }
 
+    /// <summary>
+    /// a state's own memory between frames. it lives on the state, not the preset, so one preset can be shared by any number of states.
+    /// the room fields are for RoomSnap, and the vector look-ahead is for TopDown, which leans in any direction instead of just left/right.
+    /// </summary>
     public class CamRuntime
     {
         public Vector2 position;
@@ -53,8 +56,15 @@ namespace SoloCamera
         public Vector2 smoothVelocity;
         public float lookAhead;
         public float lookAheadVelocity;
+        public Vector2 lookAheadVector;
+        public Vector2 lookAheadVectorVelocity;
         public Vector2 lastTargetPosition;
         public bool hasLastTarget;
+
+        public CamBounds currentRoom;
+        public bool roomSliding;
+        public Vector2 roomSlideFrom;
+        public float roomSlideTimer;
 
         public void Reset(Vector2 cameraPosition, Vector2 targetPosition)
         {
@@ -63,8 +73,14 @@ namespace SoloCamera
             smoothVelocity = Vector2.zero;
             lookAhead = 0f;
             lookAheadVelocity = 0f;
+            lookAheadVector = Vector2.zero;
+            lookAheadVectorVelocity = Vector2.zero;
             lastTargetPosition = targetPosition;
             hasLastTarget = false;
+
+            currentRoom = null;
+            roomSliding = false;
+            roomSlideTimer = 0f;
         }
     }
 
