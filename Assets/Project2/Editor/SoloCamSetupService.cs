@@ -5,15 +5,24 @@ using UnityEngine;
 namespace SoloCamera
 {
     /// <summary>
-    /// everything that creates things in the scene or project, in one place: the inspectors use it now, and the setup window will later.
+    /// everything that creates things in the scene or project, in one place: the setup window, menus, inspectors and scene check fixes all call this.
     /// every object it makes goes through Undo, so ctrl+z removes it, and it gets selected so it's easy to find.
     /// </summary>
     public static class SoloCamSetupService
     {
         public const string PresetsFolder = "Assets/Project2/SoloCamera Presets";
 
-        public static readonly string[] BehaviourNames = { "Follow", "Fixed" };
-        public static readonly Type[] BehaviourTypes = { typeof(FollowBehaviour), typeof(FixedBehaviour) };
+        // the dropdown names and the behaviour types line up by index
+        public static readonly string[] BehaviourNames = { "Follow", "Side Scroll", "Top Down", "Fixed", "Room Snap" };
+
+        public static readonly Type[] BehaviourTypes =
+        {
+            typeof(FollowBehaviour),
+            typeof(SideScrollBehaviour),
+            typeof(TopDownBehaviour),
+            typeof(FixedBehaviour),
+            typeof(RoomSnapBehaviour)
+        };
 
         public static SoloCamBrain SetUpMainCamera()
         {
@@ -36,7 +45,6 @@ namespace SoloCamera
                 cam.transform.position = new Vector3(position.x, position.y, -10f);
             }
 
-            // a plain if instead of ??, because unity's "missing component" objects aren't real nulls and ?? doesn't see them
             var brain = cam.GetComponent<SoloCamBrain>();
             if (brain == null)
                 brain = Undo.AddComponent<SoloCamBrain>(cam.gameObject);
@@ -45,7 +53,7 @@ namespace SoloCamera
             {
                 var state = UnityEngine.Object.FindAnyObjectByType<SoloCamState>();
                 if (state == null)
-                    state = CreateState(typeof(FollowBehaviour), false);
+                    state = CreateState(typeof(SideScrollBehaviour), false);
 
                 Undo.RecordObject(brain, "Set Up SoloCam");
                 brain.StartState = state;
@@ -55,6 +63,7 @@ namespace SoloCamera
             return brain;
         }
 
+        // room snap states get a room group made with them, since they don't work without one
         public static SoloCamState CreateState(Type behaviourType, bool select = true)
         {
             var go = NewObject("CamState_" + NameFor(behaviourType));
@@ -62,13 +71,15 @@ namespace SoloCamera
             state.Behaviour = FindOrCreatePreset(behaviourType);
             state.Target = FindPlayer();
 
+            if (behaviourType == typeof(RoomSnapBehaviour))
+                CreateRoomGroupFor(state, false);
+
             if (select)
                 Select(go);
 
             return state;
         }
 
-        // reuses an existing preset of that type if there is one, so the project doesn't fill up with copies
         public static CamBehaviour FindOrCreatePreset(Type behaviourType)
         {
             var guids = AssetDatabase.FindAssets("t:" + behaviourType.Name);
@@ -90,7 +101,6 @@ namespace SoloCamera
             return preset;
         }
 
-        // one of each behaviour plus three shakes from gentle to big, anything that already exists is left alone
         public static void CreateDefaultPresets()
         {
             EnsurePresetsFolder();
@@ -127,7 +137,6 @@ namespace SoloCamera
             EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<DefaultAsset>(PresetsFolder));
         }
 
-        // sized to twice the main camera's view so there's room to move, centred wherever the scene view is looking unless told otherwise
         public static CamBounds CreateBounds(Vector3? centre = null, bool select = true)
         {
             var go = NewObject("CamBounds");
@@ -136,11 +145,7 @@ namespace SoloCamera
                 go.transform.position = new Vector3(centre.Value.x, centre.Value.y, 0f);
 
             var bounds = go.AddComponent<CamBounds>();
-            var cam = Camera.main;
-            var size = cam != null && cam.orthographic
-                ? new Vector2(cam.orthographicSize * 2f * cam.aspect, cam.orthographicSize * 2f) * 2f
-                : new Vector2(20f, 10f);
-
+            var size = ScreenSize() * 2f;
             bounds.LocalRect = new Rect(-size * 0.5f, size);
 
             if (select)
@@ -164,10 +169,82 @@ namespace SoloCamera
             return zone;
         }
 
+        // a whole room setup in one go: a room snap state with a group and two screen-sized rooms side by side
+        public static CamRoomGroup CreateRoomGroup()
+        {
+            var state = CreateState(typeof(RoomSnapBehaviour), false);
+            var group = state.GetComponentInChildren<CamRoomGroup>();
+            Select(group.gameObject);
+            return group;
+        }
+
+        public static CamRoomGroup CreateRoomGroupFor(SoloCamState state, bool select = true)
+        {
+            var existing = state.GetComponentInChildren<CamRoomGroup>();
+            if (existing != null)
+                return existing;
+
+            var go = new GameObject("CamRooms");
+            Undo.RegisterCreatedObjectUndo(go, "Create Room Group");
+            go.transform.SetParent(state.transform, false);
+
+            var group = go.AddComponent<CamRoomGroup>();
+            AddRoomToGroup(group, false);
+            AddRoomToGroup(group, false);
+
+            if (select)
+                Select(go);
+
+            return group;
+        }
+
+        // new rooms are screen-sized and go to the right of the last one, so they line up edge to edge
+        public static CamBounds AddRoomToGroup(CamRoomGroup group, bool select = true)
+        {
+            if (group == null)
+            {
+                Debug.LogWarning("solocam: select a CamRoomGroup, one of its rooms, or a room snap state first");
+                return null;
+            }
+
+            var size = ScreenSize();
+            var existing = group.GetComponentsInChildren<CamBounds>();
+            var position = group.transform.position;
+
+            if (existing.Length > 0)
+            {
+                var lastRect = existing[existing.Length - 1].WorldRect;
+                position = new Vector3(lastRect.xMax + size.x * 0.5f, lastRect.center.y, 0f);
+            }
+
+            var go = new GameObject(GameObjectUtility.GetUniqueNameForSibling(group.transform, "Room"));
+            Undo.RegisterCreatedObjectUndo(go, "Add Room");
+            go.transform.SetParent(group.transform, false);
+            go.transform.position = position;
+
+            var room = go.AddComponent<CamBounds>();
+            room.LocalRect = new Rect(-size * 0.5f, size);
+
+            if (select)
+                Select(go);
+
+            return room;
+        }
+
         public static Transform FindPlayer()
         {
             var player = GameObject.FindWithTag("Player");
             return player != null ? player.transform : null;
+        }
+
+        static Vector2 ScreenSize()
+        {
+            var cam = Camera.main;
+
+            if (cam != null && cam.orthographic)
+                return new Vector2(cam.orthographicSize * 2f * cam.aspect, cam.orthographicSize * 2f);
+
+            return new Vector2(17.8f, 10f);
         }
 
         static GameObject NewObject(string baseName)
@@ -190,7 +267,6 @@ namespace SoloCamera
             EditorGUIUtility.PingObject(go);
         }
 
-        // CreateFolder only makes one level at a time, so here I walk the path and make whatever's missing (same trick as sprite tools)
         static void EnsurePresetsFolder()
         {
             if (AssetDatabase.IsValidFolder(PresetsFolder))
@@ -217,7 +293,13 @@ namespace SoloCamera
 
         static string DefaultPresetName(Type behaviourType)
         {
-            return behaviourType == typeof(FixedBehaviour) ? "Fixed_Point" : NameFor(behaviourType) + "_Default";
+            if (behaviourType == typeof(FixedBehaviour))
+                return "Fixed_Point";
+
+            if (behaviourType == typeof(SideScrollBehaviour))
+                return "SideScroll_Platformer";
+
+            return NameFor(behaviourType) + "_Default";
         }
     }
 }

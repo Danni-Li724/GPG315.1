@@ -14,6 +14,7 @@ namespace SoloCamera
 
         public static SoloCamBrain Brain => brain;
 
+        // fires whenever a different state takes over, handy for music changes, ui or analytics
         public static event Action<SoloCamState> LiveStateChanged;
 
         public static void SwitchTo(SoloCamState state, CamBlend? blend = null)
@@ -64,7 +65,6 @@ namespace SoloCamera
                 brain.ResetZoom(duration);
         }
 
-        // forces perspective on or off no matter what the live state wants, for one-off 3D moments
         public static void SetPerspective(bool perspective, float duration = 0.5f)
         {
             if (HasBrain())
@@ -77,7 +77,6 @@ namespace SoloCamera
                 brain.ToggleProjection(duration);
         }
 
-        // hands control back to whatever each state has set
         public static void ClearPerspectiveOverride(float duration = 0.5f)
         {
             if (HasBrain())
@@ -100,7 +99,7 @@ namespace SoloCamera
 
         internal static void RaiseLiveStateChanged(SoloCamState state)
         {
-            // - invoke LiveStateChanged if anything is listening
+            LiveStateChanged?.Invoke(state);
         }
 
         static bool HasBrain()
@@ -117,12 +116,13 @@ namespace SoloCamera
             return false;
         }
 
-        // - add [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] above this
+        // static fields survive between play sessions when domain reload is turned off, so they get wiped at the start of every play
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            // - clear brain
-            // - reset warnedNoBrain
-            // - null out LiveStateChanged
+            brain = null;
+            warnedNoBrain = false;
+            LiveStateChanged = null;
         }
     }
 }

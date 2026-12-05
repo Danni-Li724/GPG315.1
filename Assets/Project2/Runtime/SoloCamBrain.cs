@@ -5,7 +5,7 @@ namespace SoloCamera
 {
     /// <summary>
     /// goes on the Main Camera and is the only script that ever moves it.
-    /// it keeps a stack of states (top one is live), blends whenever the top changes, layers zoom, shake and the projection switch on top,
+    /// it keeps a stack of states (top one is live), blends whenever the top changes, layers zoom, shake, pixel snap and the projection switch on top,
     /// and writes it all to the camera every LateUpdate.
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -15,6 +15,9 @@ namespace SoloCamera
         [SerializeField] SoloCamState startState;
         [SerializeField] CamBlend defaultBlend = new CamBlend(0.8f, Ease.EaseInOut);
         [SerializeField] bool ignoreTimeScale;
+        [SerializeField] bool pixelSnap;
+        [SerializeField, Min(1f)] float pixelsPerUnit = 16f;
+        [SerializeField] bool logStateChanges;
 
         readonly List<SoloCamState> stack = new List<SoloCamState>();
         readonly ShakeModule shake = new ShakeModule();
@@ -39,6 +42,12 @@ namespace SoloCamera
             set => startState = value;
         }
 
+        public bool PixelSnapEnabled
+        {
+            get => pixelSnap;
+            set => pixelSnap = value;
+        }
+
         public SoloCamState Live => live;
         public IReadOnlyList<SoloCamState> Stack => stack;
         public float BlendProgress => blendDuration <= 0f ? 1f : Mathf.Clamp01(blendTimer / blendDuration);
@@ -49,14 +58,15 @@ namespace SoloCamera
         public bool IsPerspective => projection.TargetPerspective;
         public bool HasPerspectiveOverride => projection.HasOverride;
 
-        // - true if pixelPerfect is a Behaviour and it's enabled
-        public bool ZoomBlocked => false;
+        // a pixel perfect camera sets the size itself every frame, so zoom would just fight it
+        public bool ZoomBlocked => pixelPerfect is Behaviour behaviour && behaviour.enabled;
 
         void Awake()
         {
             cam = GetComponent<Camera>();
 
-            // - grab the PixelPerfectCamera by name with GetComponent("PixelPerfectCamera")
+            // looked up by name so it works with either unity package that has a PixelPerfectCamera, without depending on one
+            pixelPerfect = GetComponent("PixelPerfectCamera");
 
             cameraZ = transform.position.z > -0.5f ? -10f : transform.position.z;
             lastPose = new CamPose(new Vector3(transform.position.x, transform.position.y, cameraZ), cam.orthographicSize, cam.fieldOfView, !cam.orthographic);
@@ -107,15 +117,19 @@ namespace SoloCamera
             if (live == null)
                 return;
 
-            // zoom goes into the state's maths so bounds clamp against the zoomed view, and in perspective it moves the camera closer
             var zoomMultiplier = ZoomBlocked ? 1f : zoom.Tick(deltaTime);
 
             var pose = live.Evaluate(deltaTime, cam.aspect, cameraZ, zoomMultiplier);
             pose = UpdateBlend(pose, deltaTime);
 
             var shakeOffset = shake.Tick(deltaTime, out var roll);
+            var position = pose.position + new Vector3(shakeOffset.x, shakeOffset.y, 0f);
 
-            transform.position = pose.position + new Vector3(shakeOffset.x, shakeOffset.y, 0f);
+            // snapping only means anything in orthographic, in perspective pixels don't line up with world units anyway
+            if (pixelSnap && projection.CurrentMix <= 0f)
+                position = PixelSnap.Snap(position, pixelsPerUnit);
+
+            transform.position = position;
             transform.rotation = Quaternion.Euler(0f, 0f, roll);
 
             if (!ZoomBlocked)
@@ -235,7 +249,8 @@ namespace SoloCamera
             state.OnBecameLive(lastPose);
             SoloCam.RaiseLiveStateChanged(state);
 
-            Debug.Log($"solocam brain: {state.name} is live (blend {blend.duration}s)");
+            if (logStateChanges)
+                Debug.Log($"solocam brain: {state.name} is live (blend {blend.duration}s)");
         }
 
         CamPose UpdateBlend(CamPose livePose, float deltaTime)
