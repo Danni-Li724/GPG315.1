@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SoloCamera
 {
     /// <summary>
-    /// an on-screen readout for testing: live state, stack, blend progress, zoom, running shakes and fps.
+    /// an on-screen readout for testing: live state, stack, blend progress, zoom, shakes, projection and fps.
     /// it only reads from the brain and never changes anything.
     /// </summary>
     public class SoloCamDebugHUD : MonoBehaviour
@@ -21,7 +21,7 @@ namespace SoloCamera
         [SerializeField] bool visible = true;
         [SerializeField] Corner corner = Corner.TopLeft;
         [SerializeField] bool showInBuilds;
-        [SerializeField] float width = 320f;
+        [SerializeField] float width = 340f;
 
         readonly List<string> lines = new List<string>();
         float smoothedFps;
@@ -44,7 +44,6 @@ namespace SoloCamera
             smoothedFps = Mathf.Lerp(smoothedFps, fps, 0.1f);
         }
 
-        // immediate mode is fine here, it's a debug overlay that changes every frame anyway
         void OnGUI()
         {
             if (!visible)
@@ -82,6 +81,7 @@ namespace SoloCamera
                 lines.Add($"blend: {brain.BlendProgress * 100f:0}%");
                 lines.Add(brain.ZoomBlocked ? "zoom: off (pixel perfect camera)" : $"zoom: x{brain.ZoomMultiplier:0.00}");
                 lines.Add($"shakes running: {brain.ShakeCount}");
+                lines.Add($"projection: {(brain.IsPerspective ? "perspective" : "orthographic")}{(brain.HasPerspectiveOverride ? " (override)" : "")} · mix {brain.ProjectionMix:0.00}");
             }
 
             lines.Add($"fps: {smoothedFps:0}");

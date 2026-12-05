@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SoloCamera
 {
     /// <summary>
-    /// the one-liners game code calls, like SoloCam.SwitchTo(bossState), SoloCam.Shake(hitShake) or SoloCam.ZoomTo(0.8f).
+    /// the one-liners game code calls, like SoloCam.SwitchTo(bossState), SoloCam.Shake(hitShake), SoloCam.ZoomTo(0.8f) or SoloCam.SetPerspective(true).
     /// it just forwards to whichever brain is in the scene, so nothing in the game ever needs a reference to the camera.
     /// </summary>
     public static class SoloCam
@@ -54,13 +54,34 @@ namespace SoloCamera
 
         public static void ZoomTo(float multiplier, float duration = 0.5f, Ease ease = Ease.EaseInOut)
         {
-            // - check there's a brain
-            // - forward multiplier, duration and ease to brain.ZoomTo
+            if (HasBrain())
+                brain.ZoomTo(multiplier, duration, ease);
         }
 
         public static void ResetZoom(float duration = 0.5f)
         {
-            // - forward to brain.ResetZoom
+            if (HasBrain())
+                brain.ResetZoom(duration);
+        }
+
+        // forces perspective on or off no matter what the live state wants, for one-off 3D moments
+        public static void SetPerspective(bool perspective, float duration = 0.5f)
+        {
+            if (HasBrain())
+                brain.SetPerspective(perspective, duration);
+        }
+
+        public static void ToggleProjection(float duration = 0.5f)
+        {
+            if (HasBrain())
+                brain.ToggleProjection(duration);
+        }
+
+        // hands control back to whatever each state has set
+        public static void ClearPerspectiveOverride(float duration = 0.5f)
+        {
+            if (HasBrain())
+                brain.ClearPerspectiveOverride(duration);
         }
 
         internal static void SetBrain(SoloCamBrain newBrain)

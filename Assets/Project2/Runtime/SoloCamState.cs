@@ -3,9 +3,9 @@ using UnityEngine;
 namespace SoloCamera
 {
     /// <summary>
-    /// one camera setup: who to follow, which behaviour preset, how zoomed in, which bounds, and how to blend in.
-    /// it sits on an empty object, and while it's on top of the brain's stack the brain asks it for a pose every frame.
-    /// the preset does the maths, CamBounds keeps it inside the level, and CamRuntime remembers its state between frames.
+    /// one camera setup: who to follow, which behaviour preset, size, projection, bounds and how to blend in.
+    /// while it's on top of the brain's stack the brain asks it for a pose every frame.
+    /// in perspective it backs the camera off so the gameplay plane (z 0) shows the same area it would in orthographic.
     /// </summary>
     [AddComponentMenu("SoloCam/SoloCam State")]
     public class SoloCamState : MonoBehaviour
@@ -13,6 +13,10 @@ namespace SoloCamera
         [SerializeField] Transform target;
         [SerializeField] CamBehaviour behaviour;
         [SerializeField, Min(0.1f)] float orthoSize = 5f;
+        [SerializeField] bool perspective;
+        [SerializeField, Range(10f, 120f)] float fieldOfView = 60f;
+        [SerializeField] bool matchFraming = true;
+        [SerializeField, Min(0.5f)] float perspectiveDistance = 10f;
         [SerializeField] CamBounds bounds;
         [SerializeField] bool overrideBlend;
         [SerializeField] CamBlend blend = new CamBlend(0.6f, Ease.EaseInOut);
@@ -20,7 +24,7 @@ namespace SoloCamera
         readonly CamRuntime runtime = new CamRuntime();
         bool hasBeenLive;
         bool warnedMissing;
-        float lastSize;
+        Vector2 lastHalfSize;
 
         public Transform Target
         {
@@ -41,6 +45,7 @@ namespace SoloCamera
         }
 
         public float OrthoSize => orthoSize;
+        public bool Perspective => perspective;
 
         public CamBlend GetBlend(CamBlend fallback)
         {
@@ -54,13 +59,12 @@ namespace SoloCamera
             hasBeenLive = true;
         }
 
-        // the brain passes the zoom in, so the size and the bounds clamp both use the zoomed view.
-        // without that, zooming out near a level edge would show past the bounds
         public CamPose Evaluate(float deltaTime, float aspect, float cameraZ, float zoomMultiplier = 1f)
         {
             var size = orthoSize * zoomMultiplier;
-            var halfSize = new Vector2(size * aspect, size);
-            lastSize = size;
+            var halfSize = ViewHalfSize(size, aspect, zoomMultiplier);
+            var z = perspective ? -PerspectiveDistance(size, zoomMultiplier) : cameraZ;
+            lastHalfSize = halfSize;
 
             if (behaviour == null || (behaviour.NeedsTarget && target == null))
             {
@@ -70,7 +74,7 @@ namespace SoloCamera
                     warnedMissing = true;
                 }
 
-                return MakePose(runtime.position, cameraZ, size);
+                return MakePose(runtime.position, z, size);
             }
 
             warnedMissing = false;
@@ -99,7 +103,7 @@ namespace SoloCamera
             runtime.lastTargetPosition = targetPosition;
             runtime.hasLastTarget = true;
 
-            return MakePose(desired, cameraZ, size);
+            return MakePose(desired, z, size);
         }
 
         public CamPose PreviewPose(float aspect, float cameraZ)
@@ -112,27 +116,48 @@ namespace SoloCamera
                 position = target != null ? (Vector2)target.position : (Vector2)transform.position;
 
             if (bounds != null)
-                position = bounds.Clamp(position, new Vector2(orthoSize * aspect, orthoSize));
+                position = bounds.Clamp(position, ViewHalfSize(orthoSize, aspect, 1f));
 
-            return MakePose(position, cameraZ, orthoSize);
+            var z = perspective ? -PerspectiveDistance(orthoSize, 1f) : cameraZ;
+            return MakePose(position, z, orthoSize);
         }
 
-        static CamPose MakePose(Vector2 position, float cameraZ, float size)
+        // how much of the gameplay plane is visible. with match framing on that's just the size,
+        // with it off it depends on how far back the camera is and how wide the field of view is
+        Vector2 ViewHalfSize(float size, float aspect, float zoomMultiplier)
         {
-            return new CamPose(new Vector3(position.x, position.y, cameraZ), size);
+            var halfHeight = perspective && !matchFraming
+                ? perspectiveDistance * zoomMultiplier * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad)
+                : size;
+
+            return new Vector2(halfHeight * aspect, halfHeight);
         }
 
-        // the box uses the zoomed size while playing, so it matches what's actually on screen
+        // match framing works out the distance where the fov shows exactly the same height as the ortho size.
+        // zooming in perspective moves the camera closer (a dolly) instead of changing the fov
+        float PerspectiveDistance(float size, float zoomMultiplier)
+        {
+            if (!matchFraming)
+                return perspectiveDistance * zoomMultiplier;
+
+            return size / Mathf.Tan(fieldOfView * 0.5f);
+        }
+
+        CamPose MakePose(Vector2 position, float z, float size)
+        {
+            return new CamPose(new Vector3(position.x, position.y, z), size, fieldOfView, perspective);
+        }
+
         void OnDrawGizmosSelected()
         {
             var cam = Camera.main;
             var aspect = cam != null ? cam.aspect : 16f / 9f;
             var playing = Application.isPlaying && hasBeenLive;
-            var size = playing ? lastSize : orthoSize;
+            var halfSize = playing ? lastHalfSize : ViewHalfSize(orthoSize, aspect, 1f);
             var centre = playing ? runtime.position : (Vector2)PreviewPose(aspect, 0f).position;
 
             Gizmos.color = new Color(0.62f, 0.83f, 1f, 0.9f);
-            Gizmos.DrawWireCube(centre, new Vector2(size * aspect, size) * 2f);
+            Gizmos.DrawWireCube(centre, halfSize * 2f);
 
             if (playing && behaviour != null)
                 behaviour.DrawGizmos(transform, runtime);

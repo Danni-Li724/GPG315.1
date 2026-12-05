@@ -4,29 +4,39 @@ using UnityEngine;
 namespace SoloCamera
 {
     /// <summary>
-    /// a snapshot of where the camera should be this frame and how zoomed it is.
-    /// states hand one of these to the brain, and blending is just lerping between two of them.
+    /// a snapshot of where the camera should be this frame: position, size, field of view and whether it wants perspective.
+    /// states hand one of these to the brain, blending is lerping between two, and ProjectionModule reads the perspective flag.
     /// </summary>
     public struct CamPose
     {
         public Vector3 position;
         public float orthoSize;
+        public float fov;
+        public bool perspective;
 
-        public CamPose(Vector3 position, float orthoSize)
+        public CamPose(Vector3 position, float orthoSize) : this(position, orthoSize, 60f, false)
+        {
+        }
+
+        public CamPose(Vector3 position, float orthoSize, float fov, bool perspective)
         {
             this.position = position;
             this.orthoSize = orthoSize;
+            this.fov = fov;
+            this.perspective = perspective;
         }
 
+        // the perspective flag takes the destination's value straight away, so the projection switch starts with the blend instead of waiting for it to finish
         public static CamPose Lerp(CamPose from, CamPose to, float t)
         {
-            return new CamPose(Vector3.Lerp(from.position, to.position, t), Mathf.Lerp(from.orthoSize, to.orthoSize, t));
+            return new CamPose(
+                Vector3.Lerp(from.position, to.position, t),
+                Mathf.Lerp(from.orthoSize, to.orthoSize, t),
+                Mathf.Lerp(from.fov, to.fov, t),
+                to.perspective);
         }
     }
 
-    /// <summary>
-    /// everything a behaviour gets told each frame, packed together so adding a new value later doesn't change every behaviour's signature.
-    /// </summary>
     public struct CamContext
     {
         public Transform stateTransform;
@@ -36,10 +46,6 @@ namespace SoloCamera
         public float deltaTime;
     }
 
-    /// <summary>
-    /// a state's own memory between frames (where it was, smoothing speeds, dead zone centre, look-ahead).
-    /// it lives on the state, not the preset, which is why one preset asset can be shared by any number of states without them messing each other up.
-    /// </summary>
     public class CamRuntime
     {
         public Vector2 position;
@@ -50,7 +56,6 @@ namespace SoloCamera
         public Vector2 lastTargetPosition;
         public bool hasLastTarget;
 
-        // called when the state goes live, so it starts from wherever the camera already is instead of snapping
         public void Reset(Vector2 cameraPosition, Vector2 targetPosition)
         {
             position = cameraPosition;
@@ -63,9 +68,6 @@ namespace SoloCamera
         }
     }
 
-    /// <summary>
-    /// how long a switch between states takes and which curve it uses, shows up as two fields in the inspector.
-    /// </summary>
     [Serializable]
     public struct CamBlend
     {
