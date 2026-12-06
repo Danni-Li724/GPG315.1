@@ -1,0 +1,92 @@
+/* the whole window, a bit of breathing room around the cards */
+.page {
+    padding: 8px;
+}
+
+/* each numbered section is a slightly darker box so the steps read top to bottom */
+.card {
+    background-color: rgba(0, 0, 0, 0.15);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.35);
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 8px;
+}
+
+.card-title {
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+/* the one main action, blue like unity's own primary buttons */
+.primary {
+    background-color: rgb(61, 106, 146);
+    color: rgb(255, 255, 255);
+    height: 26px;
+}
+
+.hint {
+    color: rgb(140, 140, 140);
+    font-size: 11px;
+    white-space: normal;
+    margin-top: 4px;
+}
+
+/* two buttons per row, flex-wrap pushes the rest onto new lines */
+.grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.grid > Button {
+    width: 48%;
+    margin: 2px 1%;
+    height: 24px;
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.grow {
+    flex-grow: 1;
+}
+
+/* a ListView inside a ScrollView needs a set height or it collapses */
+#IssueList {
+    height: 140px;
+}
+
+.issue-row {
+    flex-direction: row;
+    align-items: center;
+    height: 24px;
+}
+
+.issue-icon {
+    width: 18px;
+    -unity-text-align: middle-center;
+}
+
+.issue-label {
+    flex-grow: 1;
+    white-space: normal;
+}
+
+.issue-fix {
+    width: 70px;
+}
+
+.ok {
+    color: rgb(127, 208, 138);
+}
+
+.warning {
+    color: rgb(240, 192, 96);
+}
+
+.error {
+    color: rgb(255, 123, 123);
+}

@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <ui:Style src="SoloCamSetupWindow.uss" />
+    <ui:ScrollView class="page">
+        <ui:VisualElement class="card">
+            <ui:Label text="1. Camera" class="card-title" />
+            <ui:Button name="SetupCameraButton" text="Set Up Main Camera" class="primary" />
+            <ui:Label text="adds a SoloCam Brain and a side scroll state aimed at the object tagged Player" class="hint" />
+        </ui:VisualElement>
+        <ui:VisualElement class="card">
+            <ui:Label text="2. Add to scene" class="card-title" />
+            <ui:DropdownField name="BehaviourDropdown" label="State behaviour" />
+            <ui:VisualElement class="grid">
+                <ui:Button name="AddStateButton" text="Add State" />
+                <ui:Button name="AddBoundsButton" text="Add Bounds" />
+                <ui:Button name="AddZoneButton" text="Add Zone" />
+                <ui:Button name="AddRoomGroupButton" text="Add Room Group" />
+                <ui:Button name="AddCutsceneButton" text="Add Cutscene" />
+                <ui:Button name="AddRoomButton" text="Add Room To Group" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="card">
+            <ui:Label text="3. Presets" class="card-title" />
+            <ui:VisualElement class="grid">
+                <ui:Button name="CreatePresetsButton" text="Create Default Presets" />
+                <ui:Button name="OpenPresetsButton" text="Open Presets Folder" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="card">
+            <ui:VisualElement class="row">
+                <ui:Label text="4. Scene check" class="card-title grow" />
+                <ui:Button name="RefreshButton" text="Refresh" />
+            </ui:VisualElement>
+            <ui:ListView name="IssueList" fixed-item-height="24" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>
