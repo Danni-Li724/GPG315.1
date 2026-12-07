@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SideScroll_Platformer
   m_EditorClassIdentifier: Assembly-CSharp::SoloCamera.SideScrollBehaviour
   offset: {x: 0, y: 1}
-  horizontalSmoothing: 0.12
-  verticalSmoothing: 0.35
-  deadZoneWidth: 1.5
-  verticalBand: 2
+  horizontalSmoothing: 0
+  verticalSmoothing: 0
+  deadZoneWidth: 0.39
+  verticalBand: 1.09
   recentreSpeed: 4
   lookAheadDistance: 2
   lookAheadSmoothing: 0.5

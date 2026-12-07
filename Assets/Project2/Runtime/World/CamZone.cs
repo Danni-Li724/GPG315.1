@@ -6,7 +6,7 @@ namespace SoloCamera
     /// <summary>
     /// drag-and-drop camera switching: the player walks in and the camera blends to this zone's state, walks out and it goes back.
     /// it only talks to the SoloCam static calls, so it doesn't care where the brain is.
-    /// trigger messages need a Rigidbody2D on the player (TestPlayerMover already has one) and the player tagged "Player".
+    /// trigger messages need a Rigidbody2D on the player (TopDownPlayerMover already has one) and the player tagged "Player".
     /// </summary>
     [RequireComponent(typeof(BoxCollider2D))]
     [AddComponentMenu("SoloCam/Cam Zone")]

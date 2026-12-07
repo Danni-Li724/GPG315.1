@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class TestMover : MonoBehaviour
+public class SideScrollPlayerMover : MonoBehaviour
 {
     [SerializeField] float speed = 6f;
     [SerializeField] float jumpForce = 12f;
