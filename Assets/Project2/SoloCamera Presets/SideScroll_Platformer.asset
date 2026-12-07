@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SoloCamera.SideScrollBehaviour
   offset: {x: 0, y: 1}
   horizontalSmoothing: 0
-  verticalSmoothing: 0
-  deadZoneWidth: 0.39
-  verticalBand: 1.09
-  recentreSpeed: 4
-  lookAheadDistance: 2
-  lookAheadSmoothing: 0.5
+  verticalSmoothing: 1.29
+  deadZoneWidth: 1.45
+  verticalBand: 0.68
+  recentreSpeed: 4.64
+  lookAheadDistance: 1
+  lookAheadSmoothing: 1.41
