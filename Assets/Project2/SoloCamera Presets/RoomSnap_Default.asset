@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32339209d84b39b4db123f5e4ecd69d1, type: 3}
+  m_Name: RoomSnap_Default
+  m_EditorClassIdentifier: Assembly-CSharp::SoloCamera.RoomSnapBehaviour
+  slideDuration: 0.45
+  slideEase: 3
+  followInsideRoom: 1
+  smoothing: 0.1

@@ -75,6 +75,8 @@ namespace SoloCamera
             Write(cam, pose);
         }
 
+        // once the switch arrives at either end, the camera goes back to unity's own projection,
+        // otherwise it would keep the last blended matrix and ignore any later fov or size changes
         void Write(Camera cam, CamPose pose)
         {
             if (mix <= 0f)
@@ -88,6 +90,7 @@ namespace SoloCamera
             {
                 cam.orthographic = false;
                 cam.fieldOfView = pose.fov;
+                cam.ResetProjectionMatrix();
                 return;
             }
 
@@ -96,7 +99,8 @@ namespace SoloCamera
             var far = cam.farClipPlane;
             var size = pose.orthoSize;
 
-            var ortho = Matrix4x4.Ortho(-size, size, -size * aspect, size * aspect, near, far);
+            // aspect goes on the width (left/right), size is the half height (bottom/top)
+            var ortho = Matrix4x4.Ortho(-size * aspect, size * aspect, -size, size, near, far);
             var perspective = Matrix4x4.Perspective(pose.fov, aspect, near, far);
 
             cam.projectionMatrix = Lerp(ortho, perspective, SoloCamMath.Evaluate(Ease.EaseInOut, mix));

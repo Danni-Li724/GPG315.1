@@ -25,13 +25,14 @@ namespace SoloCamera
 
         Editor presetEditor;
 
+        // these strings have to match the field names in SoloCamState exactly, or FindProperty quietly returns null
         void OnEnable()
         {
             targetProperty = serializedObject.FindProperty("target");
             behaviourProperty = serializedObject.FindProperty("behaviour");
             orthoSizeProperty = serializedObject.FindProperty("orthoSize");
             perspectiveProperty = serializedObject.FindProperty("perspective");
-            fovProperty = serializedObject.FindProperty("fov");
+            fovProperty = serializedObject.FindProperty("fieldOfView");
             matchFramingProperty = serializedObject.FindProperty("matchFraming");
             distanceProperty = serializedObject.FindProperty("perspectiveDistance");
             boundsProperty = serializedObject.FindProperty("bounds");

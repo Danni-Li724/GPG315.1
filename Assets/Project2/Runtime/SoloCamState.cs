@@ -134,13 +134,14 @@ namespace SoloCamera
         }
 
         // match framing works out the distance where the fov shows exactly the same height as the ortho size.
+        // Mathf.Tan works in radians, so the field of view (in degrees) has to be converted first.
         // zooming in perspective moves the camera closer (a dolly) instead of changing the fov
         float PerspectiveDistance(float size, float zoomMultiplier)
         {
             if (!matchFraming)
                 return perspectiveDistance * zoomMultiplier;
 
-            return size / Mathf.Tan(fieldOfView * 0.5f);
+            return size / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
         }
 
         CamPose MakePose(Vector2 position, float z, float size)
